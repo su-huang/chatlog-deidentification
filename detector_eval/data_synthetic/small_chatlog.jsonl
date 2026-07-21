@@ -1,0 +1,22 @@
+{"conversation_id": "conv_001", "turn": 1, "speaker": "user", "timestamp": "2024-01-15T09:32:00Z", "text": "Hi, I need help resetting my password. My account email is john.doe@gmail.com"}
+{"conversation_id": "conv_001", "turn": 2, "speaker": "agent", "timestamp": "2024-01-15T09:32:15Z", "text": "Sure thing! Can you confirm the phone number linked to your account?"}
+{"conversation_id": "conv_001", "turn": 3, "speaker": "user", "timestamp": "2024-01-15T09:32:40Z", "text": "Yes, it's 415-555-0192. My name is John Doe and I live in Austin, Texas"}
+{"conversation_id": "conv_001", "turn": 4, "speaker": "agent", "timestamp": "2024-01-15T09:33:00Z", "text": "Thanks John, I've sent a reset link to your email"}
+{"conversation_id": "conv_002", "turn": 1, "speaker": "user", "timestamp": "2024-02-03T14:05:00Z", "text": "I was charged twice on my credit card 4916-1234-5678-9012, can you refund one charge?"}
+{"conversation_id": "conv_002", "turn": 2, "speaker": "agent", "timestamp": "2024-02-03T14:05:30Z", "text": "I'm sorry for the trouble. Let me pull up your account, Ms. Rodriguez"}
+{"conversation_id": "conv_002", "turn": 3, "speaker": "user", "timestamp": "2024-02-03T14:06:10Z", "text": "Also please update my shipping address to 245 Maple Ave, Denver, CO"}
+{"conversation_id": "conv_002", "turn": 4, "speaker": "agent", "timestamp": "2024-02-03T14:06:45Z", "text": "Done. Your refund will process by February 10, 2024"}
+{"conversation_id": "conv_003", "turn": 1, "speaker": "user", "timestamp": "2024-03-01T10:00:00Z", "text": "My name is Aisha Khan, employee ID 88213, and I can't access the HR portal"}
+{"conversation_id": "conv_003", "turn": 2, "speaker": "agent", "timestamp": "2024-03-01T10:00:20Z", "text": "Can you verify your work email? I see one on file at akhan@companymail.com"}
+{"conversation_id": "conv_003", "turn": 3, "speaker": "user", "timestamp": "2024-03-01T10:00:40Z", "text": "Yes that's correct, and my manager is Robert Chen if you need to confirm"}
+{"conversation_id": "conv_003", "turn": 4, "speaker": "agent", "timestamp": "2024-03-01T10:01:10Z", "text": "Got it, resetting your access now. You should be able to log in within 10 minutes"}
+{"conversation_id": "conv_004", "turn": 1, "speaker": "user", "timestamp": "2024-04-12T16:20:00Z", "text": "Hi, this is Dr. Emily Watson calling about patient records for SSN 245-11-8890"}
+{"conversation_id": "conv_004", "turn": 2, "speaker": "agent", "timestamp": "2024-04-12T16:20:25Z", "text": "I'll need to verify your medical license number first"}
+{"conversation_id": "conv_004", "turn": 3, "speaker": "user", "timestamp": "2024-04-12T16:20:50Z", "text": "It's ML-556234, issued in Boston, Massachusetts"}
+{"conversation_id": "conv_004", "turn": 4, "speaker": "agent", "timestamp": "2024-04-12T16:21:15Z", "text": "Thank you, verified. Pulling up the records now"}
+{"conversation_id": "conv_005", "turn": 1, "speaker": "user", "timestamp": "2024-05-20T08:45:00Z", "text": "Can you wire funds to my account using IBAN GB33 BUKB 2020 1555 5555 55?"}
+{"conversation_id": "conv_005", "turn": 2, "speaker": "agent", "timestamp": "2024-05-20T08:45:30Z", "text": "Sure, and just to confirm, should I send the confirmation to your registered email finance.dept@company.org?"}
+{"conversation_id": "conv_005", "turn": 3, "speaker": "user", "timestamp": "2024-05-20T08:46:00Z", "text": "Yes please, and cc my colleague Sam Patel as well"}
+{"conversation_id": "conv_005", "turn": 4, "speaker": "agent", "timestamp": "2024-05-20T08:46:30Z", "text": "Wire transfer scheduled for May 22, 2024"}
+{"conversation_id": "conv_006", "turn": 1, "speaker": "user", "timestamp": "2024-06-08T11:15:00Z", "text": "No issues to report today, just checking on my order status"}
+{"conversation_id": "conv_006", "turn": 2, "speaker": "agent", "timestamp": "2024-06-08T11:15:20Z", "text": "Everything looks on track, no personal information needed for this lookup"}
