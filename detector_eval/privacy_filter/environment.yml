@@ -1,0 +1,13 @@
+name: privacy-filter
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      - transformers>=4.45.0
+      - torch
+      - safetensors
+      - accelerate
+      - PyYAML
+ 

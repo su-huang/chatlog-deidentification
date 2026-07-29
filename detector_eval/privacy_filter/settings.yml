@@ -1,0 +1,13 @@
+# Configuration for deidentify_privacy_filter.py
+ 
+model:
+  name: openai/privacy-filter
+  aggregation_strategy: simple   # groups B-/I-/E-/S- tags into whole spans
+  device: 0                     # -1 = CPU, 0 = first GPU
+  min_score: 0.5                 # drop low-confidence detections; raise for higher precision, lower for higher recall
+ 
+paths:
+  input_path: /data/shuan148/study_test_data.json
+  output_path: /data/shuan148/study_test_data_anonymized_privacy_filter.json
+ 
+ 
