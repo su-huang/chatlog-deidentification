@@ -1,0 +1,38 @@
+
+# Settings for presidio_deidentify.py
+ 
+nlp_engine:
+  engine: spacy                # "spacy" or "transformers"
+ 
+  # --- used when engine: spacy ---
+  # Upgrade path from the default en_core_web_sm/lg: this is spaCy's
+  # transformer-based (RoBERTa-backed) model. Requires:
+  #   python -m spacy download en_core_web_trf
+  spacy_model: en_core_web_trf
+ 
+  # --- used when engine: transformers ---
+  # spaCy model used only for tokenization/sentence splitting.
+  spacy_tokenizer_model: en_core_web_trf
+  # The actual NER predictions come from this HuggingFace model. Options
+  # worth trying, roughly in order of "general purpose" -> "PII/deid-specific":
+  #   dslim/bert-base-NER
+  #   Jean-Baptiste/roberta-large-ner-english
+  #   StanfordAIMI/stanford-deidentifier-base   <- trained specifically for de-identification
+  transformers_model: StanfordAIMI/stanford-deidentifier-base
+ 
+presidio:
+  language: en
+  operator: replace          # presidio-anonymizer operator: replace, redact, mask, hash, etc.
+  score_threshold: 0.0        # minimum confidence to keep a detected entity (0.0 = keep all)
+  entities: []                 # empty/omitted = use Presidio's full default recognizer set
+                                # or list specific ones, e.g.:
+                                # entities:
+                                #   - PERSON
+                                #   - EMAIL_ADDRESS
+                                #   - PHONE_NUMBER
+                                #   - LOCATION
+ 
+paths:
+  input_path: /data/shuan148/study_test_data.json
+  output_path: /data/shuan148/study_test_data_anonymized_presidio_trf.json
+ 

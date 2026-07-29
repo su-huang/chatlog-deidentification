@@ -7,4 +7,8 @@ dependencies:
   - pip:
       - presidio-analyzer
       - presidio-anonymizer
+      - "presidio-analyzer[transformers]"   # needed only if nlp_engine.engine: transformers
       - spacy
+      - torch                                # needed only if nlp_engine.engine: transformers
+      - transformers                         # needed only if nlp_engine.engine: transformers
+ 
