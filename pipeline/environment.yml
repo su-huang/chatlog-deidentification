@@ -1,0 +1,17 @@
+name: pipeline 
+channels:
+  - conda-forge
+dependencies:
+  - python=3.11
+  - pip
+  - pip:
+      # Uncomment + set the CUDA version to match your driver for GPU support
+      # (needed by both spaCy's en_core_web_trf and privacy-filter):
+      # - --extra-index-url https://download.pytorch.org/whl/cu121
+      - torch
+      - presidio-analyzer
+      - presidio-anonymizer
+      - "spacy[cuda12x]"   # remove [cuda12x] extra if running CPU-only
+      - transformers
+      - PyYAML
+      

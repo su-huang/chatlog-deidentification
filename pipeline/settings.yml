@@ -1,0 +1,43 @@
+# Settings for ensemble_deidentify.py (Presidio-trf + privacy-filter combined)
+
+nlp_engine:
+  # spaCy's transformer-based (RoBERTa-backed) model, used both for
+  # tokenization and as the source of PERSON/LOCATION/ORGANIZATION NER.
+  # Requires: python -m spacy download en_core_web_trf
+  spacy_model: en_core_web_trf
+
+presidio:
+  language: en
+  operator: replace              # replace, redact, mask, hash, etc.
+  score_threshold: 0.0            # minimum confidence to keep a detected entity (0.0 = keep all)
+  entities: []                     # empty/omitted = use Presidio's full default recognizer set + privacy-filter's
+                                    # or list specific ones, e.g.:
+                                    # entities:
+                                    #   - PERSON
+                                    #   - EMAIL_ADDRESS
+                                    #   - LOCATION
+                                    #   - ACCOUNT_NUMBER
+                                    #   - SECRET
+
+privacy_filter:
+  enabled: true
+  model_name: openai/privacy-filter
+  device: -1                      # -1 = CPU, 0 = first GPU
+  aggregation_strategy: simple
+  min_score: 0.5                  # drop the model's own low-confidence detections
+  calibrated_score: 0.7           # score this recognizer's hits are capped at, for fair conflict
+                                   # resolution against spaCy NER / regex recognizers -- tune against
+                                   # a labeled sample rather than trusting this default blindly
+
+paths:
+  input_path: /data/shuan148/study_test_data.json
+  output_path: /data/shuan148/study_test_data_anonymized.json
+
+audit:
+  # When enabled, logs which recognizer (spaCy NLP engine, a specific
+  # Presidio pattern recognizer, or PrivacyFilterRecognizer) caught each
+  # entity, and writes a hit-count breakdown by recognizer/entity type.
+  # Useful for a recall/precision comparison across sources.
+  enabled: false
+  report_path: audit_report.json
+  
