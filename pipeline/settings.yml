@@ -8,9 +8,21 @@ nlp_engine:
 
 presidio:
   language: en
-  operator: replace              # replace, redact, mask, hash, etc.
+  operator: surrogate              # "replace" -> <ENTITY_TYPE> tags (e.g. "Microsoft" -> "<ORGANIZATION>")
+                                  # "surrogate" -> Faker-generated same-category values
+                                  #   (e.g. "Microsoft" -> "Rivera-Bennett Solutions")
   score_threshold: 0.0            # minimum confidence to keep a detected entity (0.0 = keep all)
   entities: []                     # empty/omitted = use Presidio's full default recognizer set + privacy-filter's
+
+  surrogate:
+    # Only used when operator: surrogate
+    consistency_scope: record    # "record": same original value -> same surrogate within one
+                                  #   session record, resets between records (recommended -- keeps
+                                  #   each transcript internally coherent without converging the
+                                  #   whole dataset onto one fake name/company)
+                                  # "global": same original value -> same surrogate for the entire run
+    locale: en_US                 # Faker locale; affects address/phone formats
+    seed: null                     # set an integer for reproducible surrogate values across runs
                                     # or list specific ones, e.g.:
                                     # entities:
                                     #   - PERSON
@@ -31,7 +43,7 @@ privacy_filter:
 
 paths:
   input_path: /data/shuan148/study_test_data.json
-  output_path: /data/shuan148/study_test_data_anonymized.json
+  output_path: /data/shuan148/study_test_data_pipeline_faker.json
 
 audit:
   # When enabled, logs which recognizer (spaCy NLP engine, a specific
@@ -40,4 +52,3 @@ audit:
   # Useful for a recall/precision comparison across sources.
   enabled: false
   report_path: audit_report.json
-  

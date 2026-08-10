@@ -1,4 +1,4 @@
-name: pipeline 
+name: pipeline
 channels:
   - conda-forge
 dependencies:
@@ -14,4 +14,4 @@ dependencies:
       - "spacy[cuda12x]"   # remove [cuda12x] extra if running CPU-only
       - transformers
       - PyYAML
-      
+      - Faker
