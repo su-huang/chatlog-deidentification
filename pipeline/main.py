@@ -1,14 +1,14 @@
 """
 Ensemble de-identification pipeline: Presidio (spaCy transformer NLP engine +
-built-in pattern recognizers + street-address regex fallback) combined with
-openai/privacy-filter, registered as an additional Presidio recognizer in
-the same registry.
+built-in pattern recognizers) combined with openai/privacy-filter, registered
+as an additional Presidio recognizer in the same registry.
 
 Directory layout (all files in pipeline/):
-  pipeline/main.py       - entry point: config/IO, record walking, orchestration
-  pipeline/analyze.py    - builds the AnalyzerEngine, runs detection on a string
-  pipeline/anonymize.py  - takes detection results, produces redacted text
-  pipeline/settings.yml  - runtime config (models, thresholds, paths)
+  pipeline/main.py           - entry point: config/IO, record walking, orchestration
+  pipeline/analyze.py        - builds the AnalyzerEngine, runs detection on a string
+  pipeline/anonymize.py      - takes detection results, produces redacted/surrogate text
+  pipeline/llm_surrogate.py  - batched Ollama-backed surrogate generation (operator: surrogate_llm)
+  pipeline/settings.yml      - runtime config (models, thresholds, paths)
 
 Usage (run from inside the pipeline/ folder):
     cd pipeline
@@ -22,68 +22,93 @@ import yaml
 
 from analyze import build_analyzer, analyze_text
 from anonymize import build_anonymizer, anonymize_text, write_audit_report, build_surrogate_cache
-
-
-def process_text(analyzer, anonymizer, text, cfg, surrogate_cache=None):
-    """Run one string through both pipeline stages: analyze, then anonymize."""
-    if not text:
-        return text
-    analyzer_results = analyze_text(analyzer, text, cfg)
-    return anonymize_text(analyzer_results, text, anonymizer, cfg, surrogate_cache)
+from llm_surrogate import fill_llm_cache
 
 
 # ---------------------------------------------------------------------------
-# Record walking
+# Record field walking
+#
+# Single source of truth for which free-text fields get processed. Both
+# the analyze pass and the anonymize pass iterate this same generator, so
+# they always stay in sync with each other.
+# ---------------------------------------------------------------------------
+
+def iter_record_fields(record):
+    if record.get("final_cover_letter"):
+        yield record, "final_cover_letter"
+
+    demographics = record.get("demographics")
+    if demographics and demographics.get("occupation"):
+        yield demographics, "occupation"
+
+    for exchange in record.get("chat_exchanges", []):
+        if exchange.get("userMessage"):
+            yield exchange, "userMessage"
+        if exchange.get("assistantMessage"):
+            yield exchange, "assistantMessage"
+
+        for tool_result in exchange.get("toolResults", []):
+            tool_input = tool_result.get("input")
+            if tool_input:
+                if tool_input.get("suggestion"):
+                    yield tool_input, "suggestion"
+                if tool_input.get("explanation"):
+                    yield tool_input, "explanation"
+
+            tool_output = tool_result.get("output")
+            if tool_output:
+                if tool_output.get("suggestion"):
+                    yield tool_output, "suggestion"
+                if tool_output.get("explanation"):
+                    yield tool_output, "explanation"
+
+    for snapshot in record.get("editor_history", []):
+        if snapshot.get("content"):
+            yield snapshot, "content"
+
+    for paste in record.get("paste_events", []):
+        if paste.get("content"):
+            yield paste, "content"
+        if paste.get("pastedText"):
+            yield paste, "pastedText"
+
+    for copy in record.get("copy_events", []):
+        if copy.get("copiedText"):
+            yield copy, "copiedText"
+
+    exit_survey = record.get("exit_survey")
+    if exit_survey and exit_survey.get("comments"):
+        yield exit_survey, "comments"
+
+
+# ---------------------------------------------------------------------------
+# Record processing: analyze -> (optional LLM batch fill) -> anonymize
 # ---------------------------------------------------------------------------
 
 def anonymize_record(analyzer, anonymizer, record, cfg, surrogate_cache=None):
     """Walk the known free-text fields of one session record and anonymize
-    them in place. If surrogate_cache uses "record" consistency scope,
-    the caller (main()) resets it before this call."""
+    them in place. If surrogate_cache uses "record" consistency scope, the
+    caller (main()) resets it before this call."""
 
-    if record.get("final_cover_letter"):
-        record["final_cover_letter"] = process_text(analyzer, anonymizer, record["final_cover_letter"], cfg, surrogate_cache)
+    # Pass 1: analyze every field once, so results can be reused by both
+    # the optional LLM batching step and the anonymize pass below,
+    # instead of re-running detection twice.
+    field_results = []
+    for container, key in iter_record_fields(record):
+        text = container[key]
+        results = analyze_text(analyzer, text, cfg)
+        field_results.append((container, key, text, results))
 
-    demographics = record.get("demographics")
-    if demographics and demographics.get("occupation"):
-        demographics["occupation"] = process_text(analyzer, anonymizer, demographics["occupation"], cfg, surrogate_cache)
+    # Pass 2 (only in surrogate_llm mode): one batched Ollama call
+    # covering every unique entity found across the whole record, rather
+    # than one call per mention.
+    if cfg["presidio"].get("operator") == "surrogate_llm" and surrogate_cache is not None:
+        fill_llm_cache(field_results, cfg, surrogate_cache)
 
-    for exchange in record.get("chat_exchanges", []):
-        if exchange.get("userMessage"):
-            exchange["userMessage"] = process_text(analyzer, anonymizer, exchange["userMessage"], cfg, surrogate_cache)
-        if exchange.get("assistantMessage"):
-            exchange["assistantMessage"] = process_text(analyzer, anonymizer, exchange["assistantMessage"], cfg, surrogate_cache)
-
-        for tool_result in exchange.get("toolResults", []):
-            tool_input = tool_result.get("input")
-            if tool_input and tool_input.get("suggestion"):
-                tool_input["suggestion"] = process_text(analyzer, anonymizer, tool_input["suggestion"], cfg, surrogate_cache)
-            if tool_input and tool_input.get("explanation"):
-                tool_input["explanation"] = process_text(analyzer, anonymizer, tool_input["explanation"], cfg, surrogate_cache)
-
-            tool_output = tool_result.get("output")
-            if tool_output and tool_output.get("suggestion"):
-                tool_output["suggestion"] = process_text(analyzer, anonymizer, tool_output["suggestion"], cfg, surrogate_cache)
-            if tool_output and tool_output.get("explanation"):
-                tool_output["explanation"] = process_text(analyzer, anonymizer, tool_output["explanation"], cfg, surrogate_cache)
-
-    for snapshot in record.get("editor_history", []):
-        if snapshot.get("content"):
-            snapshot["content"] = process_text(analyzer, anonymizer, snapshot["content"], cfg, surrogate_cache)
-
-    for paste in record.get("paste_events", []):
-        if paste.get("content"):
-            paste["content"] = process_text(analyzer, anonymizer, paste["content"], cfg, surrogate_cache)
-        if paste.get("pastedText"):
-            paste["pastedText"] = process_text(analyzer, anonymizer, paste["pastedText"], cfg, surrogate_cache)
-
-    for copy in record.get("copy_events", []):
-        if copy.get("copiedText"):
-            copy["copiedText"] = process_text(analyzer, anonymizer, copy["copiedText"], cfg, surrogate_cache)
-
-    exit_survey = record.get("exit_survey")
-    if exit_survey and exit_survey.get("comments"):
-        exit_survey["comments"] = process_text(analyzer, anonymizer, exit_survey["comments"], cfg, surrogate_cache)
+    # Pass 3: anonymize using the analyzer results from pass 1 (and, in
+    # surrogate/surrogate_llm modes, whatever's now in surrogate_cache).
+    for container, key, text, results in field_results:
+        container[key] = anonymize_text(results, text, anonymizer, cfg, surrogate_cache)
 
     return record
 
@@ -104,11 +129,14 @@ def main():
     analyzer = build_analyzer(cfg)
     anonymizer = build_anonymizer()
 
+    operator_mode = cfg["presidio"].get("operator", "replace")
     surrogate_cache = None
     consistency_scope = "record"
-    if cfg["presidio"].get("operator") == "surrogate":
+    if operator_mode in ("surrogate", "surrogate_llm"):
         surrogate_cache = build_surrogate_cache(cfg)
         consistency_scope = cfg["presidio"].get("surrogate", {}).get("consistency_scope", "record")
+        if operator_mode == "surrogate_llm":
+            print(f"Using Ollama ({cfg['llm_surrogate'].get('model', 'llama3.1:8b')}) for surrogate generation...")
 
     input_path = cfg["paths"]["input_path"]
     output_path = cfg["paths"]["output_path"]
@@ -121,8 +149,8 @@ def main():
         print(f"--- Record {i} ({record.get('session_id')}) ---")
         if surrogate_cache is not None and consistency_scope == "record":
             # Fresh surrogate mappings per record, so e.g. "Microsoft" gets
-            # a consistent fake company within one session but isn't forced
-            # to the same fake value across unrelated records.
+            # a consistent substitute within one session but isn't forced
+            # to the same value across unrelated records.
             surrogate_cache.reset()
         output_records.append(anonymize_record(analyzer, anonymizer, record, cfg, surrogate_cache))
 

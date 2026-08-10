@@ -69,11 +69,23 @@ class SurrogateCache:
     def reset(self):
         self._cache.clear()
 
+    def has(self, entity_type, original_text):
+        return (entity_type, original_text) in self._cache
+
+    def set(self, entity_type, original_text, value):
+        self._cache[(entity_type, original_text)] = value
+
+    def fake_fallback(self, entity_type):
+        """Faker-generated value for entity_type, ignoring any cache.
+        Used directly by "surrogate" mode, and as the fallback when an
+        LLM call in "surrogate_llm" mode fails or is skipped."""
+        generator = SURROGATE_GENERATORS.get(entity_type)
+        return generator(self.fake) if generator else f"<{entity_type}>"
+
     def get(self, entity_type, original_text):
         key = (entity_type, original_text)
         if key not in self._cache:
-            generator = SURROGATE_GENERATORS.get(entity_type)
-            self._cache[key] = generator(self.fake) if generator else f"<{entity_type}>"
+            self._cache[key] = self.fake_fallback(entity_type)
         return self._cache[key]
 
 
@@ -94,7 +106,7 @@ def build_operators(cfg, surrogate_cache):
     presidio_cfg = cfg["presidio"]
     operator_mode = presidio_cfg.get("operator", "replace")
 
-    if operator_mode != "surrogate":
+    if operator_mode not in ("surrogate", "surrogate_llm"):
         return {"DEFAULT": OperatorConfig(operator_mode)}
 
     operators = {
@@ -153,4 +165,3 @@ def write_audit_report(cfg):
     with open(audit_path, "w", encoding="utf-8") as f_audit:
         json.dump(report, f_audit, indent=2)
     return audit_path
-    

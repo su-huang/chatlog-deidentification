@@ -8,21 +8,35 @@ nlp_engine:
 
 presidio:
   language: en
-  operator: surrogate              # "replace" -> <ENTITY_TYPE> tags (e.g. "Microsoft" -> "<ORGANIZATION>")
+  operator: surrogate_llm              # "replace" -> <ENTITY_TYPE> tags (e.g. "Microsoft" -> "<ORGANIZATION>")
                                   # "surrogate" -> Faker-generated same-category values
                                   #   (e.g. "Microsoft" -> "Rivera-Bennett Solutions")
+                                  # "surrogate_llm" -> Ollama-generated, context-aware values
+                                  #   (e.g. "Microsoft" -> a substitute chosen for the sentence
+                                  #   it appears in, not just its category)
   score_threshold: 0.0            # minimum confidence to keep a detected entity (0.0 = keep all)
   entities: []                     # empty/omitted = use Presidio's full default recognizer set + privacy-filter's
 
   surrogate:
-    # Only used when operator: surrogate
+    # Used by both operator: surrogate and operator: surrogate_llm
     consistency_scope: record    # "record": same original value -> same surrogate within one
                                   #   session record, resets between records (recommended -- keeps
                                   #   each transcript internally coherent without converging the
                                   #   whole dataset onto one fake name/company)
                                   # "global": same original value -> same surrogate for the entire run
-    locale: en_US                 # Faker locale; affects address/phone formats
-    seed: null                     # set an integer for reproducible surrogate values across runs
+    locale: en_US                 # Faker locale; affects address/phone formats, and is the fallback
+                                  #   generator whenever surrogate_llm's Ollama call fails or is skipped
+    seed: null                     # set an integer for reproducible Faker fallback values across runs
+
+llm_surrogate:
+  # Only used when presidio.operator: surrogate_llm. Requires a running
+  # local Ollama server with the model pulled ahead of time:
+  #   ollama pull llama3.1:8b
+  model: llama3.1:8b
+  host: http://localhost:11434
+  temperature: 0.1                # low temperature for consistency; not 0 to avoid literal repeats
+  context_window_chars: 60        # characters of surrounding text sent to the model per entity
+  timeout_seconds: 60              # per-record request timeout before falling back to Faker
                                     # or list specific ones, e.g.:
                                     # entities:
                                     #   - PERSON
@@ -43,7 +57,7 @@ privacy_filter:
 
 paths:
   input_path: /data/shuan148/study_test_data.json
-  output_path: /data/shuan148/study_test_data_pipeline_faker.json
+  output_path: /data/shuan148/study_test_data_anonymized_pipeline_llm.json
 
 audit:
   # When enabled, logs which recognizer (spaCy NLP engine, a specific
